@@ -518,13 +518,18 @@ func (s *hintedSearch) response() *pluginv1.SearchResponse {
 		}
 		return cmp.Compare(b.h.Popularity, a.h.Popularity)
 	})
+	scores := make([]float64, len(list))
+	for i, x := range list {
+		scores[i] = x.score
+	}
+	sure := confirmedIndex(scores)
 	if n := int(s.req.GetLimit()); n > 0 && len(list) > n {
 		list = list[:n]
 	}
 	resp := &pluginv1.SearchResponse{}
-	for _, x := range list {
+	for i, x := range list {
 		c := candidate(x.h, s.req.GetType(), s.p.imageSizes().poster)
-		c.Score, c.MatchedTitle, c.Reasons = x.score, x.matched, x.reasons
+		c.Score, c.MatchedTitle, c.Reasons, c.Confirmed = x.score, x.matched, x.reasons, i == sure
 		resp.Candidates = append(resp.Candidates, c)
 	}
 	return resp
@@ -627,7 +632,7 @@ func (p *provider) hintScore(req *pluginv1.SearchRequest, kind string, titles []
 		s -= 0.01
 	}
 	if kind == "movie" {
-		// Sequel guard: when the query carries a sequel number and the candidate has no such number, the score is held below the auto-apply threshold (see sequel.go).
+		// Sequel guard: when the query carries a sequel number and the candidate has no such number, the score is held below the line for confirming a candidate (confirmScore, see sequel.go).
 		all := []string{first(h.Title, h.Name), first(h.OriginalTitle, h.OriginalName)}
 		if info != nil {
 			all = append(all, info.names...)

@@ -2,6 +2,11 @@
 
 All notable changes to this plugin are listed here. The version in `VERSION` is the single source of the version number; a published version is never changed.
 
+## 2.6.0
+
+- A name search now marks its first candidate as confirmed (`SearchCandidate.confirmed`) when the score is 0.9 or more and the candidate is at least 0.1 ahead of the second one. The scores are unchanged and stay the honest estimate. A server that applies a single confirmed candidate on its own no longer needs a score line of its own; a server that does not know the field decides the same way from the scores, so nothing changes there.
+- Built with plugin SDK v0.7.0.
+
 ## 2.5.3
 
 - Built with plugin SDK v0.7.0. No functional change.

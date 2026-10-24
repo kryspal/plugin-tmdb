@@ -125,7 +125,7 @@ func (p *provider) search(ctx context.Context, req *pluginv1.SearchRequest) (*pl
 		score = func(h tmdbSearchResult) float64 { return p.scoreWith(name, int(req.GetYear()), h, extra[h.ID]) }
 	}
 	if kind == "movie" {
-		// Sequel guard: when the query carries a sequel number and none of the candidate's names has the same number, the score is pushed below the auto-apply threshold (see sequel.go).
+		// Sequel guard: when the query carries a sequel number and none of the candidate's names has the same number, the score is pushed below the line for confirming a candidate (confirmScore, see sequel.go).
 		base := score
 		score = func(h tmdbSearchResult) float64 {
 			return sequelGuard(name, append([]string{first(h.Title, h.Name), first(h.OriginalTitle, h.OriginalName)}, extraAll[h.ID]...), base(h))
@@ -222,13 +222,18 @@ func (p *provider) candidates(hits []tmdbSearchResult, req *pluginv1.SearchReque
 		list[i] = scored{h, score(h)}
 	}
 	slices.SortStableFunc(list, func(a, b scored) int { return cmp.Compare(b.s, a.s) })
+	scores := make([]float64, len(list))
+	for i, x := range list {
+		scores[i] = x.s
+	}
+	sure := confirmedIndex(scores)
 	if n := int(req.GetLimit()); n > 0 && len(list) > n {
 		list = list[:n]
 	}
 	resp := &pluginv1.SearchResponse{}
-	for _, x := range list {
+	for i, x := range list {
 		c := candidate(x.h, req.GetType(), p.imageSizes().poster)
-		c.Score = x.s
+		c.Score, c.Confirmed = x.s, i == sure
 		resp.Candidates = append(resp.Candidates, c)
 	}
 	return resp

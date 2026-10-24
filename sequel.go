@@ -9,7 +9,7 @@ import (
 )
 
 // Sequel-number guard (movies). When the query carries a sequel number (`Infernal Affairs II`, or a Chinese title such as "Sherlock Holmes 2: A Game of Shadows") and none of the candidate's names has the same number,
-// the candidate is most likely the first film: a first film with an identical title would score 1.0 and be auto-applied, which is the most dangerous mismatch. So such a candidate's score is capped below the auto-apply threshold.
+// the candidate is most likely the first film: a first film with an identical title would score 1.0 and be confirmed, which is the most dangerous mismatch. So such a candidate's score is capped below the line for confirming (confirmScore).
 //   - The candidate has the same number (Roman and Arabic numerals count as equal): as usual.
 //   - None of the candidate's names has a number: at most 0.8.
 //   - The candidate has a different number: at most 0.5.
