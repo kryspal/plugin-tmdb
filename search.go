@@ -81,8 +81,8 @@ func (p *provider) search(ctx context.Context, req *pluginv1.SearchRequest) (*pl
 	if len(req.GetTitles()) > 0 {
 		return p.searchHinted(ctx, c, adult, req, kind, lang) // hints for name recognition (see hints.go)
 	}
-	search := func(query string) ([]tmdbSearchResult, error) {
-		q := url.Values{"query": {query}, "language": {lang}, "include_adult": {strconv.FormatBool(adult)}}
+	searchIn := func(query, language string) ([]tmdbSearchResult, error) {
+		q := url.Values{"query": {query}, "language": {language}, "include_adult": {strconv.FormatBool(adult)}}
 		if y := req.GetYear(); y > 0 && kind == "movie" {
 			q.Set("year", strconv.Itoa(int(y))) // only affects ordering
 		}
@@ -94,10 +94,26 @@ func (p *provider) search(ctx context.Context, req *pluginv1.SearchRequest) (*pl
 		}
 		return page.Results, nil
 	}
+	search := func(query string) ([]tmdbSearchResult, error) { return searchIn(query, lang) }
 	if hits, err = search(name); err != nil {
 		return nil, err
 	}
-	score := func(h tmdbSearchResult) float64 { return p.score(name, int(req.GetYear()), h) }
+	// In a library that is not English, a file named with the English title meets localized titles that look nothing like it: the right work scores near zero on its own names and never gets its aliases looked at
+	// (the alias step only runs below goodMatch and only for the top few). TMDB did find it, so ask once more in English and compare the query with the English title as well.
+	var enNames map[int][]string
+	if target.lang != "en" && hasLatin(name) {
+		en, err := searchIn(name, "en-US")
+		if err != nil {
+			return nil, err
+		}
+		enNames = map[int][]string{}
+		for _, h := range en {
+			if t := strings.TrimSpace(first(h.Title, h.Name)); t != "" {
+				enNames[h.ID] = []string{t}
+			}
+		}
+	}
+	score := func(h tmdbSearchResult) float64 { return p.scoreWith(name, int(req.GetYear()), h, enNames[h.ID]) }
 	// A Chinese title often has fuller translated names and aliases in the other script (TMDB's zh-CN data is the most complete): when it did not match, convert and search once more.
 	if best := maxScore(hits, score); best < goodMatch && hasHan(name) {
 		alt := p.fold.convert(name, locale{lang: "zh", region: "TW"}, locale{lang: "zh", region: "CN"})
@@ -121,8 +137,13 @@ func (p *provider) search(ctx context.Context, req *pluginv1.SearchRequest) (*pl
 	var extraAll map[int][]string
 	if maxScore(hits, score) < goodMatch {
 		extra := p.withAliases(ctx, c, kind, hits, score)
+		for id, n := range enNames {
+			extra[id] = append(extra[id], n...)
+		}
 		extraAll = extra
 		score = func(h tmdbSearchResult) float64 { return p.scoreWith(name, int(req.GetYear()), h, extra[h.ID]) }
+	} else {
+		extraAll = enNames
 	}
 	if kind == "movie" {
 		// Sequel guard: when the query carries a sequel number and none of the candidate's names has the same number, the score is pushed below the line for confirming a candidate (confirmScore, see sequel.go).

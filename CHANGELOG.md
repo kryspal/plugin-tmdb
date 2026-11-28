@@ -8,6 +8,7 @@ All notable changes to this plugin are listed here. The version in `VERSION` is 
   - A season with no real name of its own is now named in the library language ("Staffel 2", "Temporada 2", the specials season too), with the same words the apps use. Before, every language except Chinese got "Season N".
   - The age rating of a library language without a region now comes from that language's main country (de: Germany, ja: Japan, pt-BR: Brazil, and so on) instead of the United States. The certification country setting still wins.
   - Placeholder episode and season names such as "Episodio 3", "Folge 3" or "3. Bölüm" are treated as missing names, so the episode name falls back along the language chain instead of showing a placeholder.
+  - A name search in a library that is not English, with a file named by its English title, now also asks TMDB once for the English titles and compares the name with them. Before, the right film could be missed because its names in the library language look nothing like the file name, so it was never identified automatically.
 - Built with plugin SDK v0.7.0.
 
 ## 2.6.0

@@ -36,7 +36,11 @@ func newAliasTMDB(t *testing.T) *aliasTMDB {
 			write(map[string]any{"success": true})
 		case strings.HasPrefix(path, "/search/"):
 			f.mu.Lock()
-			res := f.results[strings.TrimPrefix(path, "/search/")+"|"+r.URL.Query().Get("query")]
+			key := strings.TrimPrefix(path, "/search/") + "|" + r.URL.Query().Get("query")
+			res, ok := f.results[key+"|"+r.URL.Query().Get("language")] // a result list for one language only
+			if !ok {
+				res = f.results[key]
+			}
 			f.mu.Unlock()
 			if res == nil {
 				res = []map[string]any{}
@@ -225,5 +229,54 @@ func TestPrefixScoreDirection(t *testing.T) {
 	r, err := f.provider(t).Search(context.Background(), &pluginv1.SearchRequest{Type: pluginv1.ItemType_ITEM_TYPE_MOVIE, Name: "Gamma Prize extra words", Year: 2020})
 	if err != nil || scoreOf(r, 40) != 0.95 {
 		t.Errorf("search: %v %v", r, err)
+	}
+}
+
+// TestSearchEnglishNameInOtherLanguageLibrary: a file named with the English title, searched in a library of another language. TMDB finds the work, but its names in that language look nothing like the query;
+// another film with the same title as the query would otherwise end the search (and the alias step) before the right one is compared by its English title.
+func TestSearchEnglishNameInOtherLanguageLibrary(t *testing.T) {
+	for _, lang := range []string{"ja", "pt-BR", "de", "zh-CN"} {
+		for _, year := range []int32{2016, 0} {
+			f := newAliasTMDB(t)
+			local := map[string]string{"ja": "\u541b\u306e\u540d\u306f\u3002", "pt-BR": "Zornaxia", "de": "Zornaxia", "zh-CN": "\u4f60\u7684\u540d\u5b57"}[lang]
+			// The localized list: another film carries the query as its English title and ranks first; the right film is under its local name.
+			f.results["movie|Zornax Quill|"+lang] = []map[string]any{
+				result(2, "Zornax Quill", "Zornax Quill", "1998-01-01"),
+				result(1, local, "\u539f\u984c", "2016-08-26"),
+			}
+			f.results["movie|Zornax Quill|en-US"] = []map[string]any{
+				result(2, "Zornax Quill", "Zornax Quill", "1998-01-01"),
+				result(1, "Zornax Quill.", "\u539f\u984c", "2016-08-26"),
+			}
+			p := f.provider(t)
+			r, err := p.Search(context.Background(), &pluginv1.SearchRequest{Type: pluginv1.ItemType_ITEM_TYPE_MOVIE, Name: "Zornax Quill", Year: year,
+				Languages: &pluginv1.Languages{Language: lang}})
+			if err != nil || len(r.GetCandidates()) != 2 {
+				t.Fatalf("%s %d: %v, %v", lang, year, r, err)
+			}
+			c := r.GetCandidates()[0]
+			if year != 0 && (c.GetId() != "1" || !c.GetConfirmed()) {
+				t.Errorf("%s with year: first = %s confirmed %v, want 1 confirmed", lang, c.GetId(), c.GetConfirmed())
+			}
+			if scoreOf(r, 1) < 0.95 && year != 0 {
+				t.Errorf("%s: the right film scores %v by its English title", lang, scoreOf(r, 1))
+			}
+			if year == 0 && c.GetConfirmed() {
+				t.Errorf("%s without a year: two films fit the name equally, nothing may be confirmed", lang)
+			}
+			// the candidate keeps the library language's name
+			for _, x := range r.GetCandidates() {
+				if x.GetId() == "1" && x.GetName() != local {
+					t.Errorf("%s: candidate name %q, want %q", lang, x.GetName(), local)
+				}
+			}
+		}
+	}
+	// An English library and a query without Latin letters need no second search.
+	f := newAliasTMDB(t)
+	p := f.provider(t)
+	if _, err := p.Search(context.Background(), &pluginv1.SearchRequest{Type: pluginv1.ItemType_ITEM_TYPE_MOVIE, Name: "\u541b\u306e\u540d\u306f\u3002",
+		Languages: &pluginv1.Languages{Language: "ja"}}); err != nil {
+		t.Fatal(err)
 	}
 }
