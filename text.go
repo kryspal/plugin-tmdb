@@ -32,8 +32,16 @@ func (t tmdbTranslation) locale() locale { return locale{lang: t.Lang, region: t
 func (t tmdbTranslation) title() string { return first(t.Data.Title, t.Data.Name) }
 
 // placeholderRE matches names with no content: "Episode 3", "Season 2", their Chinese equivalents (episode N, season N, in Arabic or Chinese numerals), and plain digits.
-var placeholderRE = regexp.MustCompile(`(?i)^\s*(?:第\s*[0-9０-９一二三四五六七八九十百千零〇两兩]+\s*[集話话季回部]|` +
-	`(?:episode|ep\.?|season|chapter|épisode|folge|capítulo|エピソード|에피소드)\s*[0-9０-９]+|[0-9０-９]+)\s*$`)
+var placeholderRE = regexp.MustCompile(`(?i)^\s*(?:\x{7b2c}\s*[0-9\x{ff10}-\x{ff19}\x{4e00}\x{4e8c}\x{4e09}\x{56db}\x{4e94}\x{516d}\x{4e03}\x{516b}\x{4e5d}\x{5341}\x{767e}\x{5343}\x{96f6}\x{3007}\x{4e24}\x{5169}]+\s*[\x{96c6}\x{8a71}\x{8bdd}\x{5b63}\x{56de}\x{90e8}]|` +
+	placeholderWords + `\s*\.?\s*[0-9\x{ff10}-\x{ff19}]+|[0-9\x{ff10}-\x{ff19}]+\s*\.?\s*` + placeholderSuffixWords + `|[0-9\x{ff10}-\x{ff19}]+)\s*$`)
+
+// placeholderWords are the words for "episode" and "season" that TMDB's localized placeholders start with ("Episode 3", "Folge 3", "Temporada 2"), in the languages a library can use.
+const placeholderWords = `(?:episode|ep|season|chapter|\x{e9}pisode|saison|folge|staffel|episodio|stagione|temporada|cap\x{ed}tulo|epis\x{f3}dio|aflevering|seizoen|odcinek|sezon|b\x{f6}l\x{fc}m|musim|t\x{1ead}p|m\x{f9}a|` +
+	`\x{440}\x{43f}\x{438}\x{437}\x{43e}\x{434}|\x{44d}\x{43f}\x{438}\x{437}\x{43e}\x{434}|\x{441}\x{435}\x{440}\x{438}\x{44f}|\x{441}\x{435}\x{440}\x{456}\x{44f}|\x{441}\x{435}\x{437}\x{43e}\x{43d}|` +
+	`\x{30a8}\x{30d4}\x{30bd}\x{30fc}\x{30c9}|\x{30b7}\x{30fc}\x{30ba}\x{30f3}|\x{c5d0}\x{d53c}\x{c18c}\x{b4dc}|\x{c2dc}\x{c98c}|\x{e15}\x{e2d}\x{e19}\x{e17}\x{e35}\x{e48}|\x{e0b}\x{e35}\x{e0b}\x{e31}\x{e48}\x{e19})`
+
+// placeholderSuffixWords are the same words in languages that put the number first ("3. Bölüm", "2. Sezon").
+const placeholderSuffixWords = `(?:b\x{f6}l\x{fc}m|sezon)`
 
 // isPlaceholder reports whether a name is a placeholder (treated as a missing translation).
 func isPlaceholder(s string) bool { return placeholderRE.MatchString(s) }
@@ -71,6 +79,12 @@ func (p *provider) localize(v picked, target locale) string {
 
 // seasonName is the name generated from the target language when a season has no real translation. Season 0 is "Specials".
 func seasonName(target locale, n int) string {
+	if t, ok := seasonWords[target.lang]; ok {
+		if n == 0 {
+			return t.specials
+		}
+		return strings.Replace(t.season, "%d", strconv.Itoa(n), 1)
+	}
 	switch {
 	case target.lang == "zh" && n == 0 && target.script() == "Hant":
 		return "特別篇"

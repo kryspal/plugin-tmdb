@@ -236,11 +236,11 @@ func seriesStatus(t pluginv1.ItemType, s string) pluginv1.SeriesStatus {
 	return pluginv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED
 }
 
-// ratingCountry is the country used to pick the certification: the certification_country setting, otherwise the target language's region, otherwise the US.
+// ratingCountry is the country used to pick the certification: the certification_country setting, otherwise the target language's region, otherwise the default country of the language (certCountries), otherwise the US.
 func (p *provider) ratingCountry(target locale) string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return first(p.certCountry, target.region, "US")
+	return first(p.certCountry, target.region, certCountries[target.lang], "US")
 }
 
 // backdropLimit is the cap on the number of backdrop candidates (0 means all): the stills setting plus the first image,

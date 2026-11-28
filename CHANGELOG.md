@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are listed here. The version in `VERSION` is the single source of the version number; a published version is never changed.
 
+## 2.7.0
+
+- Works for the scraping-only languages a server can now offer (de, fr, es, pt-BR, it, ja, ko, nl, pl, tr, ru, uk, vi, th, id):
+  - A season with no real name of its own is now named in the library language ("Staffel 2", "Temporada 2", the specials season too), with the same words the apps use. Before, every language except Chinese got "Season N".
+  - The age rating of a library language without a region now comes from that language's main country (de: Germany, ja: Japan, pt-BR: Brazil, and so on) instead of the United States. The certification country setting still wins.
+  - Placeholder episode and season names such as "Episodio 3", "Folge 3" or "3. Bölüm" are treated as missing names, so the episode name falls back along the language chain instead of showing a placeholder.
+- Built with plugin SDK v0.7.0.
+
 ## 2.6.0
 
 - A name search now marks its first candidate as confirmed (`SearchCandidate.confirmed`) when the score is 0.9 or more and the candidate is at least 0.1 ahead of the second one. The scores are unchanged and stay the honest estimate. A server that applies a single confirmed candidate on its own no longer needs a score line of its own; a server that does not know the field decides the same way from the scores, so nothing changes there.

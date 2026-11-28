@@ -710,7 +710,7 @@ func TestSeasonNames(t *testing.T) {
 		lang string
 		n    int
 		want string
-	}{{"zh-TW", 0, "特別篇"}, {"zh-CN", 0, "特别篇"}, {"zh-HK", 2, "第 2 季"}, {"en", 0, "Specials"}, {"fr", 3, "Season 3"}} {
+	}{{"zh-TW", 0, "特別篇"}, {"zh-CN", 0, "特别篇"}, {"zh-HK", 2, "第 2 季"}, {"en", 0, "Specials"}, {"fr", 3, "Saison 3"}, {"fr-CA", 0, "Sp\u00e9ciaux"}, {"pt-BR", 2, "Temporada 2"}, {"tr", 4, "4. Sezon"}, {"ja", 1, "\u30b7\u30fc\u30ba\u30f31"}, {"de", 0, "Specials"}, {"xx", 3, "Season 3"}} {
 		if got := seasonName(parseLocale(tc.lang), tc.n); got != tc.want {
 			t.Errorf("seasonName(%s, %d) = %q", tc.lang, tc.n, got)
 		}
@@ -1724,4 +1724,36 @@ func trimBase(urls []string) []string {
 		out[i] = u[strings.LastIndex(u, "/"):]
 	}
 	return out
+}
+
+// TestMetadataLanguages covers the languages that only exist for scraping (change 0267): placeholders, season names and the certification country.
+func TestMetadataLanguages(t *testing.T) {
+	for _, s := range []string{"Folge 3", "Episodio 12", "Epis\u00f3dio 4", "Aflevering 2", "Odcinek 5", "3. B\u00f6l\u00fcm", "B\u00f6l\u00fcm 3", "\u042d\u043f\u0438\u0437\u043e\u0434 7", "\u0421\u0435\u0440\u0438\u044f 2", "\u0421\u0435\u0440\u0456\u044f 2",
+		"T\u1eadp 9", "\u0e15\u0e2d\u0e19\u0e17\u0e35\u0e48 1", "Staffel 2", "Temporada 3", "Musim 1", "\u30a8\u30d4\u30bd\u30fc\u30c91", "\uc5d0\ud53c\uc18c\ub4dc 3"} {
+		if !isPlaceholder(s) {
+			t.Errorf("%q is a placeholder", s)
+		}
+	}
+	for _, s := range []string{"Winter Is Coming", "Episode One", "Die Folge", "Odcinek pilotowy", "Staffel"} {
+		if isPlaceholder(s) {
+			t.Errorf("%q is a real name", s)
+		}
+	}
+	for lang, country := range map[string]string{"de": "DE", "pt-BR": "BR", "ja": "JP", "uk": "UA", "en": "US", "en-GB": "GB", "zh-TW": "TW", "xx": "US"} {
+		if got := (&provider{}).ratingCountry(parseLocale(lang)); got != country {
+			t.Errorf("ratingCountry(%s) = %s, want %s", lang, got, country)
+		}
+	}
+	p := &provider{certCountry: "FR"}
+	if got := p.ratingCountry(parseLocale("de")); got != "FR" {
+		t.Errorf("the setting must win: %s", got)
+	}
+	for _, l := range []string{"de", "fr", "es", "pt-BR", "it", "ja", "ko", "nl", "pl", "tr", "ru", "uk", "vi", "th", "id"} {
+		if _, ok := seasonWords[parseLocale(l).lang]; !ok {
+			t.Errorf("no season words for %s", l)
+		}
+		if _, ok := certCountries[parseLocale(l).lang]; !ok {
+			t.Errorf("no certification country for %s", l)
+		}
+	}
 }
