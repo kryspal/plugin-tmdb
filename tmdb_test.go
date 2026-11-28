@@ -1728,7 +1728,7 @@ func trimBase(urls []string) []string {
 
 // TestMetadataLanguages covers the languages that only exist for scraping (change 0267): placeholders, season names and the certification country.
 func TestMetadataLanguages(t *testing.T) {
-	for _, s := range []string{"Folge 3", "Episodio 12", "Epis\u00f3dio 4", "Aflevering 2", "Odcinek 5", "3. B\u00f6l\u00fcm", "B\u00f6l\u00fcm 3", "\u042d\u043f\u0438\u0437\u043e\u0434 7", "\u0421\u0435\u0440\u0438\u044f 2", "\u0421\u0435\u0440\u0456\u044f 2",
+	for _, s := range []string{"Folge 3", "Episodio 12", "Epis\u00f3dio 4", "Aflevering 2", "Odcinek 5", "3. B\u00f6l\u00fcm", "B\u00f6l\u00fcm 3", "\u042d\u043f\u0438\u0437\u043e\u0434 7", "\u0421\u0435\u0440\u0438\u044f 2", "\u0421\u0435\u0440\u0456\u044f 2", "\u0415\u043f\u0456\u0437\u043e\u0434 3", "3\ud654",
 		"T\u1eadp 9", "\u0e15\u0e2d\u0e19\u0e17\u0e35\u0e48 1", "Staffel 2", "Temporada 3", "Musim 1", "\u30a8\u30d4\u30bd\u30fc\u30c91", "\uc5d0\ud53c\uc18c\ub4dc 3"} {
 		if !isPlaceholder(s) {
 			t.Errorf("%q is a placeholder", s)

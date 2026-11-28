@@ -37,11 +37,11 @@ var placeholderRE = regexp.MustCompile(`(?i)^\s*(?:\x{7b2c}\s*[0-9\x{ff10}-\x{ff
 
 // placeholderWords are the words for "episode" and "season" that TMDB's localized placeholders start with ("Episode 3", "Folge 3", "Temporada 2"), in the languages a library can use.
 const placeholderWords = `(?:episode|ep|season|chapter|\x{e9}pisode|saison|folge|staffel|episodio|stagione|temporada|cap\x{ed}tulo|epis\x{f3}dio|aflevering|seizoen|odcinek|sezon|b\x{f6}l\x{fc}m|musim|t\x{1ead}p|m\x{f9}a|` +
-	`\x{440}\x{43f}\x{438}\x{437}\x{43e}\x{434}|\x{44d}\x{43f}\x{438}\x{437}\x{43e}\x{434}|\x{441}\x{435}\x{440}\x{438}\x{44f}|\x{441}\x{435}\x{440}\x{456}\x{44f}|\x{441}\x{435}\x{437}\x{43e}\x{43d}|` +
+	`\x{435}\x{43f}\x{456}\x{437}\x{43e}\x{434}|\x{44d}\x{43f}\x{438}\x{437}\x{43e}\x{434}|\x{441}\x{435}\x{440}\x{438}\x{44f}|\x{441}\x{435}\x{440}\x{456}\x{44f}|\x{441}\x{435}\x{437}\x{43e}\x{43d}|` +
 	`\x{30a8}\x{30d4}\x{30bd}\x{30fc}\x{30c9}|\x{30b7}\x{30fc}\x{30ba}\x{30f3}|\x{c5d0}\x{d53c}\x{c18c}\x{b4dc}|\x{c2dc}\x{c98c}|\x{e15}\x{e2d}\x{e19}\x{e17}\x{e35}\x{e48}|\x{e0b}\x{e35}\x{e0b}\x{e31}\x{e48}\x{e19})`
 
-// placeholderSuffixWords are the same words in languages that put the number first ("3. Bölüm", "2. Sezon").
-const placeholderSuffixWords = `(?:b\x{f6}l\x{fc}m|sezon)`
+// placeholderSuffixWords are the same words in languages that put the number first ("3. Bölüm", "2. Sezon", "3화").
+const placeholderSuffixWords = `(?:b\x{f6}l\x{fc}m|sezon|\x{d654})`
 
 // isPlaceholder reports whether a name is a placeholder (treated as a missing translation).
 func isPlaceholder(s string) bool { return placeholderRE.MatchString(s) }
